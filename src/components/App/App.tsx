@@ -10,14 +10,15 @@ import { fetchMovies } from '../../services/movieService'
 import MovieModal from '../MovieModal/MovieModal'
 import Loader from '../Loader/Loader'
 import ErrorMessage from '../ErrorMessage/ErrorMessage'
+import { useQuery } from '@tanstack/react-query';
+import ReactPaginate from 'react-paginate';
+
 
 
 function App() {
-  const [movies, setMovies] = useState<Movie[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
+  const [query, setQuery] = useState<string>('');
 
-  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null); 
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
   const openModal = (movie: Movie) => {
     setSelectedMovie(movie);
@@ -27,37 +28,32 @@ function App() {
     setSelectedMovie(null);
   }
 
-  const handleSearch = async (topic: string) => {
-  
- try {
-      setIsLoading(true);
-      setIsError(false);
-      const data = await fetchMovies(topic);
-   setMovies(data);
-   if (data.length === 0) {
-     toast.error("No movies found for your request.");
-   }
-    } catch {
-   setIsError(true);
-   toast.error("Whoops, something went wrong! Please try again!");
-   
-    } finally {
-      setIsLoading(false);
-    }
-  }; 
+  const { data: movies = [], isLoading, isError } = useQuery({
+    queryKey: ['movies', query],
+    queryFn: () => fetchMovies(query, 1),
+    enabled: query.length > 0,
+  });
 
-  return (
-    <>
-    <SearchBar onSubmit={handleSearch} />
-    {isLoading && <Loader />}
-    {isError && <ErrorMessage />}
-      {!isLoading && !isError && movies.length > 0 && <MovieGrid movies={movies} onSelect={openModal}/>}
-      <Toaster position="top-center" reverseOrder={false} />
-      {selectedMovie && (
-        <MovieModal onClose={closeModal}  movie={selectedMovie}/>
-      )}
-    </>
-  )
-}
+  const handleSearch = (topic: string) => {
+    setQuery(topic)
+  }
+
+    return (
+      <>
+        <SearchBar onSubmit={handleSearch} />
+        {isLoading && <Loader />}
+        {isError && <ErrorMessage />}
+        {!isLoading && !isError && movies.length > 0 && <MovieGrid movies={movies} onSelect={openModal} />}
+      
+        {movies.length === 0 && query && !isLoading && !isError && (
+          toast.error("No movies found for your request.")
+        )}
+        <Toaster position="top-center" reverseOrder={false} />
+        {selectedMovie && (
+          <MovieModal onClose={closeModal} movie={selectedMovie} />
+        )}
+      </>
+    )
+  }
 
 export default App
