@@ -3,14 +3,14 @@ import { Toaster } from 'react-hot-toast'
 import toast from 'react-hot-toast' 
 import SearchBar from '../SearchBar/SearchBar'
 import css from './App.module.css';
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import MovieGrid from '../MovieGrid/MovieGrid'
 import type { Movie } from '../../types/movie'
 import { fetchMovies } from '../../services/movieService'
 import MovieModal from '../MovieModal/MovieModal'
 import Loader from '../Loader/Loader'
 import ErrorMessage from '../ErrorMessage/ErrorMessage'
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import ReactPaginate from 'react-paginate'
 
 
@@ -21,10 +21,11 @@ function App() {
   
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isSuccess, isFetched} = useQuery({
     queryKey: ['movies', query, currentPage],
     queryFn: () => fetchMovies(query, currentPage),
     enabled: query !== '',
+    placeholderData: keepPreviousData,
   });
 
   const movies = data?.results ?? [];
@@ -43,6 +44,11 @@ function App() {
     setCurrentPage(1);
   };
 
+  useEffect(() => {
+    if (isFetched && isSuccess && movies.length === 0 && query) {
+      toast.error("No movies found for your request.");
+    }
+  }, [isFetched, isSuccess, movies.length, query]);
 
   return (
     <>
@@ -67,14 +73,10 @@ function App() {
         <MovieGrid movies={movies} onSelect={openModal} />
   </>
 )}
-      
-      {movies.length === 0 && query && !isLoading && !isError && (
-        toast.error("No movies found for your request.")
-      )}
-      <Toaster position="top-center" reverseOrder={false} />
       {selectedMovie && (
         < MovieModal onClose={closeModal} movie={selectedMovie} />
       )}
+      <Toaster position="top-center" reverseOrder={false} />
     </>
   )
 }
