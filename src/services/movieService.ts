@@ -8,7 +8,10 @@ interface MoviesHttpResponse {
 }
 
 
-export const fetchMovies = async(query: string, page: number): Promise<MoviesHttpResponse> => {
+export const fetchMovies = async (
+  query: string,
+  page: number
+): Promise<MoviesHttpResponse> => {
   const response = await axios.get<MoviesHttpResponse>(
 `${import.meta.env.VITE_TMDB_BASE_URL}/search/movie`,
     {
@@ -18,7 +21,7 @@ export const fetchMovies = async(query: string, page: number): Promise<MoviesHtt
         Authorization: `Bearer ${import.meta.env.VITE_TMDB_TOKEN}`,
       },
     }
-  );;
-  return response.data.results;
+  );
+  return response.data;
 };
 
